@@ -60,8 +60,8 @@ jobs:
           set -euxo pipefail
           godot --headless --verbose --path . --export-debug Android GEMMI.apk
           test -s GEMMI.apk
+          sha256sum GEMMI.apk
           ls -lh GEMMI.apk
-          file GEMMI.apk
 
       - uses: actions/upload-artifact@v4
         with:
