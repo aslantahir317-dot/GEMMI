@@ -5,42 +5,66 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-22.04
     container:
       image: barichello/godot-ci:4.3
-
     steps:
       - uses: actions/checkout@v4
 
-      - name: Configure Godot Android environment
+      - name: Configure Godot Android SDK and templates
         shell: bash
         run: |
           set -euxo pipefail
-          mkdir -p "$HOME/.config" "$HOME/.local/share/godot"
-          test -d /root/.config/godot
-          test -d /root/.local/share/godot/export_templates/4.3.stable
-          cp -a /root/.config/godot "$HOME/.config/"
-          cp -a /root/.local/share/godot/export_templates "$HOME/.local/share/godot/"
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          java -version
-          ls -la "$HOME/.config/godot"
-          ls -la "$HOME/.local/share/godot/export_templates/4.3.stable"
+          mkdir -p "$HOME/.config/godot" "$HOME/.local/share/godot/export_templates"
+          cp -a /root/.local/share/godot/export_templates/4.3.stable "$HOME/.local/share/godot/export_templates/"
+          cat > "$HOME/.config/godot/editor_settings-4.3.tres" <<'SETTINGS'
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"
+          export/android/android_sdk_path = "/usr/lib/android-sdk"
+          export/android/debug_keystore = "/root/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          export/android/force_system_user = false
+          export/android/timestamping_authority_url = ""
+          export/android/shutdown_adb_on_exit = true
+          SETTINGS
+          test -x /usr/lib/jvm/java-17-openjdk-amd64/bin/java
+          test -x /usr/lib/android-sdk/platform-tools/adb
+          test -d /usr/lib/android-sdk/platforms/android-33
+          test -d /usr/lib/android-sdk/build-tools/33.0.2
           test -f /root/debug.keystore
-          test -d "$ANDROID_HOME"
+          godot --headless --editor --path . --quit
 
-      - name: Import project
-        run: godot --headless --editor --path . --quit
-
-      - name: Export Android APK
+      - name: Configure export credentials
+        shell: bash
         run: |
-          set -eux
+          mkdir -p .godot
+          cat > .godot/export_credentials.cfg <<'CREDENTIALS'
+          [preset.0]
+          [preset.0.options]
+          keystore/release=""
+          keystore/release_user=""
+          keystore/release_password=""
+          CREDENTIALS
+          cat .godot/export_credentials.cfg
+
+      - name: Validate and export Android APK
+        shell: bash
+        run: |
+          set -euxo pipefail
           godot --headless --verbose --path . --export-debug Android GEMMI.apk
           test -s GEMMI.apk
+          ls -lh GEMMI.apk
+          file GEMMI.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: GEMMI-Android
+          name: GEMMI-Android-APK
           path: GEMMI.apk
           if-no-files-found: error
