@@ -14,13 +14,15 @@ var total_keys := 3
 var ended := false
 
 func _ready() -> void:
+    if not InputMap.has_action("run"):
+        InputMap.add_action("run")
     _build_house()
     _setup_lighting()
     _create_player()
+    _create_ui()
     _create_gemmi()
     _create_pickups()
     _create_exit()
-    _create_ui()
     _update_hud()
 
 func _build_house() -> void:
@@ -204,7 +206,7 @@ func _create_ui() -> void:
 
     message_label.text = "3 anahtari bul ve cikis kapisina ulas!"
 
-func _add_control_button(root: Control, caption: String, action: String, pos: Vector2, button_size := Vector2(66, 66)) -> void:
+func _add_control_button(root: Control, caption: String, action: String, pos: Vector2, button_size: Vector2 = Vector2(66, 66)) -> void:
     var button := Button.new()
     button.text = caption
     button.position = pos
