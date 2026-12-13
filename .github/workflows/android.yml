@@ -1,0 +1,38 @@
+name: GEMMI Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Godot Android export
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Configure Android
+        run: |
+          yes | sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          mkdir -p ~/.config/godot
+          echo '[gd_resource type="EditorSettings" format=3]' > ~/.config/godot/editor_settings-4.tres
+
+      - name: Export APK
+        run: |
+          godot --headless --editor --path . --quit
+          godot --headless --path . --export-debug Android GEMMI.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GEMMI-Android
+          path: GEMMI.apk
+          if-no-files-found: error
