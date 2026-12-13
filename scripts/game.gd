@@ -198,6 +198,23 @@ func _create_ui() -> void:
     _add_control_button(root, "▼", "ui_down", Vector2(94, screen.y - 152))
     _add_control_button(root, "▶", "ui_right", Vector2(168, screen.y - 152))
     _add_control_button(root, "KOŞ", "run", Vector2(screen.x - 112, screen.y - 154), Vector2(88, 88))
+    var rotate_button := Button.new()
+    rotate_button.text = "↻ EKRANI DÖNDÜR"
+    rotate_button.position = Vector2(screen.x - 220, 18)
+    rotate_button.size = Vector2(202, 52)
+    rotate_button.focus_mode = Control.FOCUS_NONE
+    rotate_button.add_theme_font_size_override("font_size", 17)
+    var rotate_style := StyleBoxFlat.new()
+    rotate_style.bg_color = Color(0.035, 0.045, 0.065, 0.88)
+    rotate_style.border_color = Color(0.45, 0.68, 0.88, 0.9)
+    rotate_style.set_border_width_all(2)
+    rotate_style.set_corner_radius_all(14)
+    rotate_button.add_theme_stylebox_override("normal", rotate_style)
+    rotate_button.add_theme_stylebox_override("hover", rotate_style)
+    rotate_button.add_theme_stylebox_override("pressed", rotate_style)
+    rotate_button.add_theme_color_override("font_color", Color(0.9, 0.96, 1.0))
+    rotate_button.pressed.connect(_toggle_orientation)
+    root.add_child(rotate_button)
 
     restart_button = Button.new()
     restart_button.text = "YENIDEN DENE"
@@ -209,6 +226,15 @@ func _create_ui() -> void:
     root.add_child(restart_button)
 
     message_label.text = "3 anahtari bul ve cikis kapisina ulas!"
+
+func _toggle_orientation() -> void:
+    var current := DisplayServer.screen_get_orientation()
+    if current == DisplayServer.SCREEN_LANDSCAPE or current == DisplayServer.SCREEN_REVERSE_LANDSCAPE:
+        DisplayServer.screen_set_orientation(DisplayServer.SCREEN_PORTRAIT)
+    else:
+        DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
+    await get_tree().create_timer(0.35).timeout
+    get_tree().reload_current_scene()
 
 func _add_control_button(root: Control, caption: String, action: String, pos: Vector2, button_size: Vector2 = Vector2(66, 66)) -> void:
     var button := Button.new()
