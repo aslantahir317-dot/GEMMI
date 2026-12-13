@@ -14,11 +14,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Prepare Godot
+      - name: Configure Android export
         run: |
-          mkdir -p "$HOME/.config" "$HOME/.local/share/godot/export_templates"
-          cp -a /root/.config/godot "$HOME/.config/"
-          cp -a /root/.local/share/godot/export_templates/4.3.stable "$HOME/.local/share/godot/export_templates/"
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<'SETTINGS'
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "/usr/lib/android-sdk"
+          export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"
+          export/android/debug_keystore = "/root/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          SETTINGS
+          test -d /usr/lib/android-sdk
+          test -x /usr/lib/jvm/java-17-openjdk-amd64/bin/java
+          test -f /root/debug.keystore
 
       - name: Import project
         run: godot --headless --editor --path . --quit
