@@ -1,0 +1,5 @@
+.godot/
+GEMMI.apk
+*.keystore
+*.jks
+*.bak
