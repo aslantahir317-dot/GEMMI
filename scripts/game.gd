@@ -96,12 +96,16 @@ func _create_gemmi() -> void:
     eye_mesh.height = 0.15
     eyes.mesh = eye_mesh
     eyes.position = Vector3(0.16, 0.35, -0.36)
+    var second_eye := eyes.duplicate() as MeshInstance3D
+    second_eye.position = Vector3(-0.16, 0.35, -0.36)
     var eye_material := StandardMaterial3D.new()
     eye_material.albedo_color = Color(0.9, 0.04, 0.025)
     eye_material.emission_enabled = true
     eye_material.emission = Color(0.65, 0.01, 0.005)
     eyes.material_override = eye_material
+    second_eye.material_override = eye_material
     gemmi.add_child(eyes)
+    gemmi.add_child(second_eye)
 
     var speech := Label.new()
     speech.name = "GemmiSpeech"
