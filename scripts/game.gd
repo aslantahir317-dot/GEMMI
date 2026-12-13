@@ -289,13 +289,26 @@ func _make_capsule(parent: Node3D, color: Color, radius: float, height: float) -
     shape.height = height
     collision.shape = shape
     parent.add_child(collision)
+
+    var skin := color.lightened(0.28)
+    var dark := color.darkened(0.32)
+    _add_character_part(parent, BoxMesh.new(), Vector3(0, 0.02, 0), Vector3(radius * 1.65, height * 0.39, radius * 1.05), color)
+    _add_character_part(parent, SphereMesh.new(), Vector3(0, height * 0.36, 0), Vector3(radius * 1.55, radius * 1.55, radius * 1.45), skin)
+    _add_character_part(parent, CapsuleMesh.new(), Vector3(-radius * 1.55, 0.0, 0), Vector3(radius * 0.48, height * 0.43, radius * 0.48), color)
+    _add_character_part(parent, CapsuleMesh.new(), Vector3(radius * 1.55, 0.0, 0), Vector3(radius * 0.48, height * 0.43, radius * 0.48), color)
+    _add_character_part(parent, CapsuleMesh.new(), Vector3(-radius * 0.48, -height * 0.36, 0), Vector3(radius * 0.53, height * 0.43, radius * 0.53), dark)
+    _add_character_part(parent, CapsuleMesh.new(), Vector3(radius * 0.48, -height * 0.36, 0), Vector3(radius * 0.53, height * 0.43, radius * 0.53), dark)
+    _add_character_part(parent, SphereMesh.new(), Vector3(0, height * 0.67, 0), Vector3(radius * 0.12, radius * 0.12, radius * 0.12), skin)
+
+func _add_character_part(parent: Node3D, mesh: PrimitiveMesh, pos: Vector3, part_scale: Vector3, color: Color) -> void:
     var visual := MeshInstance3D.new()
-    var mesh := CapsuleMesh.new()
-    mesh.radius = radius
-    mesh.height = height
     visual.mesh = mesh
+    visual.position = pos
+    visual.scale = part_scale
     var material := StandardMaterial3D.new()
     material.albedo_color = color
+    material.roughness = 0.82
+    material.metallic = 0.0
     visual.material_override = material
     parent.add_child(visual)
 
