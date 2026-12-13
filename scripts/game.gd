@@ -47,7 +47,11 @@ func _setup_lighting() -> void:
     environment.background_color = Color(0.012, 0.009, 0.018)
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     environment.ambient_light_color = Color(0.20, 0.19, 0.23)
-    environment.ambient_light_energy = 0.45
+    environment.ambient_light_energy = 0.52
+    environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    environment.fog_enabled = true
+    environment.fog_light_color = Color(0.075, 0.065, 0.09)
+    environment.fog_density = 0.018
     environment_node.environment = environment
     add_child(environment_node)
 
@@ -74,7 +78,7 @@ func _create_player() -> void:
     var camera := Camera3D.new()
     camera.position = Vector3(0, 2.65, 5.0)
     camera.rotation_degrees.x = -17
-    camera.fov = 76
+    camera.fov = 82
     camera.current = true
     player.add_child(camera)
 
@@ -212,8 +216,22 @@ func _add_control_button(root: Control, caption: String, action: String, pos: Ve
     button.position = pos
     button.size = button_size
     button.focus_mode = Control.FOCUS_NONE
-    button.modulate = Color(1, 1, 1, 0.82)
+    button.modulate = Color(1, 1, 1, 0.96)
     button.add_theme_font_size_override("font_size", 22)
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = Color(0.035, 0.045, 0.065, 0.82)
+    normal.border_color = Color(0.45, 0.68, 0.88, 0.85)
+    normal.set_border_width_all(2)
+    normal.set_corner_radius_all(18)
+    normal.shadow_color = Color(0.0, 0.0, 0.0, 0.35)
+    normal.shadow_size = 8
+    var pressed := normal.duplicate() as StyleBoxFlat
+    pressed.bg_color = Color(0.12, 0.24, 0.34, 0.95)
+    button.add_theme_stylebox_override("normal", normal)
+    button.add_theme_stylebox_override("hover", pressed)
+    button.add_theme_stylebox_override("pressed", pressed)
+    button.add_theme_color_override("font_color", Color(0.88, 0.95, 1.0))
+    button.add_theme_color_override("font_hover_color", Color(1.0, 0.82, 0.42))
     button.button_down.connect(func() -> void: Input.action_press(action))
     button.button_up.connect(func() -> void: Input.action_release(action))
     root.add_child(button)
