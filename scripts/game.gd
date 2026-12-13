@@ -1,112 +1,276 @@
 extends Node3D
-const PLAYER = preload("res://scripts/player.gd")
-const GEMMI = preload("res://scripts/gemmi.gd")
-var player
-var gemmi
-var status_label
 
-func _ready():
-    build_house()
-    var sun = DirectionalLight3D.new()
-    sun.rotation_degrees = Vector3(-55, -25, 0)
-    sun.light_energy = 0.45
-    add_child(sun)
-    var envnode = WorldEnvironment.new()
-    var env = Environment.new()
-    env.background_mode = Environment.BG_COLOR
-    env.background_color = Color(0.015, 0.012, 0.025)
-    env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    env.ambient_light_color = Color(0.22, 0.22, 0.28)
-    envnode.environment = env
-    add_child(envnode)
+const PLAYER_SCRIPT = preload("res://scripts/player.gd")
+const GEMMI_SCRIPT = preload("res://scripts/gemmi.gd")
+
+var player: CharacterBody3D
+var gemmi: CharacterBody3D
+var door_body: StaticBody3D
+var status_label: Label
+var message_label: Label
+var restart_button: Button
+var keys_collected := 0
+var total_keys := 3
+var ended := false
+
+func _ready() -> void:
+    _build_house()
+    _setup_lighting()
+    _create_player()
+    _create_gemmi()
+    _create_pickups()
+    _create_exit()
+    _create_ui()
+    _update_hud()
+
+func _build_house() -> void:
+    _add_box(Vector3(0, -0.25, 0), Vector3(22, 0.5, 22), Color(0.16, 0.15, 0.15))
+    _add_box(Vector3(-11, 1.5, 0), Vector3(0.4, 3, 22), Color(0.20, 0.18, 0.18))
+    _add_box(Vector3(11, 1.5, 0), Vector3(0.4, 3, 22), Color(0.20, 0.18, 0.18))
+    _add_box(Vector3(0, 1.5, 11), Vector3(22, 3, 0.4), Color(0.20, 0.18, 0.18))
+    _add_box(Vector3(-6.5, 1.5, -11), Vector3(9, 3, 0.4), Color(0.20, 0.18, 0.18))
+    _add_box(Vector3(6.5, 1.5, -11), Vector3(9, 3, 0.4), Color(0.20, 0.18, 0.18))
+    door_body = _add_box(Vector3(0, 1.45, -10.8), Vector3(3.8, 2.9, 0.35), Color(0.24, 0.12, 0.08))
+
+    # Eski evin icindeki dolaplar ve bolmeler.
+    _add_box(Vector3(-6.5, 0.9, 2.0), Vector3(2.0, 1.8, 1.0), Color(0.23, 0.14, 0.09))
+    _add_box(Vector3(6.3, 0.8, -3.5), Vector3(1.3, 1.6, 2.2), Color(0.19, 0.12, 0.08))
+    _add_box(Vector3(-2.5, 0.65, -5.5), Vector3(2.5, 1.3, 1.0), Color(0.22, 0.16, 0.12))
+    _add_box(Vector3(3.5, 0.6, 4.0), Vector3(2.0, 1.2, 1.4), Color(0.18, 0.13, 0.10))
+
+func _setup_lighting() -> void:
+    var environment_node := WorldEnvironment.new()
+    var environment := Environment.new()
+    environment.background_mode = Environment.BG_COLOR
+    environment.background_color = Color(0.012, 0.009, 0.018)
+    environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    environment.ambient_light_color = Color(0.20, 0.19, 0.23)
+    environment.ambient_light_energy = 0.45
+    environment_node.environment = environment
+    add_child(environment_node)
+
+    var moon := DirectionalLight3D.new()
+    moon.rotation_degrees = Vector3(-48, -28, 0)
+    moon.light_energy = 0.28
+    add_child(moon)
+
+    for point in [Vector3(-7, 2.5, 6), Vector3(7, 2.5, -2), Vector3(0, 2.5, -8)]:
+        var lamp := OmniLight3D.new()
+        lamp.position = point
+        lamp.light_color = Color(1.0, 0.72, 0.48)
+        lamp.light_energy = 0.65
+        lamp.omni_range = 7.0
+        add_child(lamp)
+
+func _create_player() -> void:
     player = CharacterBody3D.new()
-    player.set_script(PLAYER)
-    player.position = Vector3(0, 1, 7)
+    player.set_script(PLAYER_SCRIPT)
+    player.position = Vector3(0, 0.78, 8)
     add_child(player)
-    make_capsule(player, Color(0.12, 0.45, 0.8), 0.35, 1.4)
-    var cam = Camera3D.new()
-    cam.position = Vector3(0, 2.4, 5.2)
-    cam.rotation_degrees.x = -14
-    cam.current = true
-    player.add_child(cam)
+    _make_capsule(player, Color(0.12, 0.42, 0.72), 0.32, 1.4)
+
+    var camera := Camera3D.new()
+    camera.position = Vector3(0, 2.65, 5.0)
+    camera.rotation_degrees.x = -17
+    camera.fov = 76
+    camera.current = true
+    player.add_child(camera)
+
+func _create_gemmi() -> void:
     gemmi = CharacterBody3D.new()
-    gemmi.set_script(GEMMI)
-    gemmi.position = Vector3(0, 1, -6)
+    gemmi.set_script(GEMMI_SCRIPT)
+    gemmi.position = Vector3(0, 0.78, -4.5)
     gemmi.target = player
     add_child(gemmi)
-    make_capsule(gemmi, Color(0.62, 0.57, 0.50), 0.46, 1.65)
-    var ui = CanvasLayer.new()
+    _make_capsule(gemmi, Color(0.58, 0.52, 0.45), 0.43, 1.65)
+
+    var eyes := MeshInstance3D.new()
+    var eye_mesh := SphereMesh.new()
+    eye_mesh.radius = 0.075
+    eye_mesh.height = 0.15
+    eyes.mesh = eye_mesh
+    eyes.position = Vector3(0.16, 0.35, -0.36)
+    var eye_material := StandardMaterial3D.new()
+    eye_material.albedo_color = Color(0.9, 0.04, 0.025)
+    eye_material.emission_enabled = true
+    eye_material.emission = Color(0.65, 0.01, 0.005)
+    eyes.material_override = eye_material
+    gemmi.add_child(eyes)
+
+    var speech := Label.new()
+    speech.name = "GemmiSpeech"
+    speech.text = "Evde bir ses var..."
+    speech.position = Vector2(18, 86)
+    speech.add_theme_font_size_override("font_size", 18)
+    speech.add_theme_color_override("font_color", Color(1.0, 0.72, 0.58))
+    $UI.add_child(speech)
+    gemmi.spoke.connect(func(line: String) -> void: speech.text = "GEMMI: " + line)
+
+func _create_pickups() -> void:
+    _create_key(Vector3(-7, 0.9, -5))
+    _create_key(Vector3(7, 0.9, 2))
+    _create_key(Vector3(0, 0.9, 6))
+
+func _create_key(pos: Vector3) -> void:
+    var key_area := Area3D.new()
+    key_area.position = pos
+    var collision := CollisionShape3D.new()
+    var sphere := SphereShape3D.new()
+    sphere.radius = 0.75
+    collision.shape = sphere
+    key_area.add_child(collision)
+
+    var visual := MeshInstance3D.new()
+    var mesh := SphereMesh.new()
+    mesh.radius = 0.22
+    mesh.height = 0.44
+    visual.mesh = mesh
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(1.0, 0.68, 0.08)
+    material.metallic = 0.65
+    material.emission_enabled = true
+    material.emission = Color(0.45, 0.22, 0.01)
+    visual.material_override = material
+    key_area.add_child(visual)
+    add_child(key_area)
+    key_area.body_entered.connect(_on_key_body_entered.bind(key_area))
+
+func _on_key_body_entered(body: Node3D, key_area: Area3D) -> void:
+    if body != player or ended or not is_instance_valid(key_area):
+        return
+    key_area.queue_free()
+    keys_collected += 1
+    _update_hud()
+    message_label.text = "Anahtar bulundu! (%d/%d)" % [keys_collected, total_keys]
+    if keys_collected == total_keys:
+        message_label.text = "Tum anahtarlar sende! Cikis kapisi acildi."
+        if is_instance_valid(door_body):
+            door_body.queue_free()
+
+func _create_exit() -> void:
+    var exit_area := Area3D.new()
+    exit_area.position = Vector3(0, 1.0, -10.0)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = Vector3(3.5, 2.5, 2.0)
+    collision.shape = shape
+    exit_area.add_child(collision)
+    add_child(exit_area)
+    exit_area.body_entered.connect(_on_exit_entered)
+
+func _on_exit_entered(body: Node3D) -> void:
+    if body != player or ended:
+        return
+    if keys_collected >= total_keys:
+        _finish("KAZANDIN! Evden kurtuldun.")
+    else:
+        message_label.text = "Cikis kilitli. %d anahtar daha bulmalisin." % (total_keys - keys_collected)
+
+func _create_ui() -> void:
+    var ui := CanvasLayer.new()
+    ui.name = "UI"
     add_child(ui)
+    var root := Control.new()
+    root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    ui.add_child(root)
+
     status_label = Label.new()
-    status_label.text = "GEMMI  |  Evden kac!"
     status_label.position = Vector2(18, 18)
     status_label.add_theme_font_size_override("font_size", 24)
-    ui.add_child(status_label)
-    var speech = Label.new()
-    speech.name = "GemmiSpeech"
-    speech.text = "Gemmi'nin sesini duyacaksin..."
-    speech.position = Vector2(18, 58)
-    speech.add_theme_font_size_override("font_size", 20)
-    speech.add_theme_color_override("font_color", Color(1.0, 0.82, 0.72))
-    ui.add_child(speech)
-    gemmi.spoke.connect(func(line): speech.text = "GEMMI: " + line)
-    var help = Label.new()
-    help.text = "WASD / oklar: hareket"
-    help.position = Vector2(18, 680)
-    ui.add_child(help)
+    status_label.add_theme_color_override("font_color", Color(1, 1, 1))
+    root.add_child(status_label)
 
-func build_house():
-    for floor_index in range(3):
-        var y = float(floor_index) * 4.0
-        add_box(Vector3(0,y-0.25,0), Vector3(22,0.5,22), Color(0.18,0.17,0.16))
-        add_box(Vector3(0,y+1.5,-11), Vector3(22,3,0.4), Color(0.22,0.20,0.19))
-        add_box(Vector3(0,y+1.5,11), Vector3(22,3,0.4), Color(0.22,0.20,0.19))
-        add_box(Vector3(-11,y+1.5,0), Vector3(0.4,3,22), Color(0.22,0.20,0.19))
-        add_box(Vector3(11,y+1.5,0), Vector3(0.4,3,22), Color(0.22,0.20,0.19))
-        add_box(Vector3(-3.5,y+1.5,0), Vector3(0.22,3,13), Color(0.14,0.13,0.14))
-        add_box(Vector3(4,y+1.5,3.5), Vector3(12,3,0.22), Color(0.14,0.13,0.14))
-        if floor_index < 2:
-            for step in range(8):
-                add_box(Vector3(8.0,y+0.25+step*0.45,7.5-step*0.45),
-                        Vector3(2.5,0.25,0.7), Color(0.3,0.24,0.19))
+    message_label = Label.new()
+    message_label.position = Vector2(18, 54)
+    message_label.add_theme_font_size_override("font_size", 18)
+    message_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.60))
+    root.add_child(message_label)
+    
+    var screen := get_viewport().get_visible_rect().size
+    _add_control_button(root, "▲", "ui_up", Vector2(94, screen.y - 226))
+    _add_control_button(root, "◀", "ui_left", Vector2(20, screen.y - 152))
+    _add_control_button(root, "▼", "ui_down", Vector2(94, screen.y - 152))
+    _add_control_button(root, "▶", "ui_right", Vector2(168, screen.y - 152))
+    _add_control_button(root, "KOŞ", "run", Vector2(screen.x - 112, screen.y - 154), Vector2(88, 88))
 
-func add_box(pos, size, color):
-    var body = StaticBody3D.new()
+    restart_button = Button.new()
+    restart_button.text = "YENIDEN DENE"
+    restart_button.position = Vector2(screen.x * 0.5 - 105, screen.y * 0.5 + 40)
+    restart_button.size = Vector2(210, 64)
+    restart_button.add_theme_font_size_override("font_size", 20)
+    restart_button.visible = false
+    restart_button.pressed.connect(_restart_game)
+    root.add_child(restart_button)
+
+    message_label.text = "3 anahtari bul ve cikis kapisina ulas!"
+
+func _add_control_button(root: Control, caption: String, action: String, pos: Vector2, button_size := Vector2(66, 66)) -> void:
+    var button := Button.new()
+    button.text = caption
+    button.position = pos
+    button.size = button_size
+    button.focus_mode = Control.FOCUS_NONE
+    button.modulate = Color(1, 1, 1, 0.82)
+    button.add_theme_font_size_override("font_size", 22)
+    button.button_down.connect(func() -> void: Input.action_press(action))
+    button.button_up.connect(func() -> void: Input.action_release(action))
+    root.add_child(button)
+
+func _add_box(pos: Vector3, box_size: Vector3, color: Color) -> StaticBody3D:
+    var body := StaticBody3D.new()
     body.position = pos
-    var mesh = MeshInstance3D.new()
-    var box = BoxMesh.new()
-    box.size = size
-    mesh.mesh = box
-    var mat = StandardMaterial3D.new()
-    mat.albedo_color = color
-    mat.roughness = 1.0
-    mesh.material_override = mat
-    body.add_child(mesh)
-    var collision = CollisionShape3D.new()
-    var shape = BoxShape3D.new()
-    shape.size = size
+    var visual := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = box_size
+    visual.mesh = mesh
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = 1.0
+    visual.material_override = material
+    body.add_child(visual)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = box_size
     collision.shape = shape
     body.add_child(collision)
     add_child(body)
+    return body
 
-func make_capsule(parent, color, radius, height):
-    var shape_node = CollisionShape3D.new()
-    var shape = CapsuleShape3D.new()
+func _make_capsule(parent: Node3D, color: Color, radius: float, height: float) -> void:
+    var collision := CollisionShape3D.new()
+    var shape := CapsuleShape3D.new()
     shape.radius = radius
     shape.height = height
-    shape_node.shape = shape
-    parent.add_child(shape_node)
-    var visual = MeshInstance3D.new()
-    var capsule = CapsuleMesh.new()
-    capsule.radius = radius
-    capsule.height = height
-    visual.mesh = capsule
-    var mat = StandardMaterial3D.new()
-    mat.albedo_color = color
-    visual.material_override = mat
+    collision.shape = shape
+    parent.add_child(collision)
+    var visual := MeshInstance3D.new()
+    var mesh := CapsuleMesh.new()
+    mesh.radius = radius
+    mesh.height = height
+    visual.mesh = mesh
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    visual.material_override = material
     parent.add_child(visual)
 
-func _process(_delta):
-    if is_instance_valid(gemmi) and is_instance_valid(player):
+func _update_hud() -> void:
+    if is_instance_valid(status_label):
+        status_label.text = "GEMMI  |  ANAHTAR: %d/%d" % [keys_collected, total_keys]
+
+func _process(_delta: float) -> void:
+    if not ended and is_instance_valid(gemmi) and is_instance_valid(player):
         if gemmi.global_position.distance_to(player.global_position) < 1.25:
-            status_label.text = "GEMMI seni yakaladi! Yeniden dene."
+            _finish("GEMMI SENI YAKALADI!")
+
+func _finish(result: String) -> void:
+    if ended:
+        return
+    ended = true
+    message_label.text = result
+    restart_button.visible = true
+    Input.action_release("run")
+    for action in ["ui_up", "ui_down", "ui_left", "ui_right"]:
+        Input.action_release(action)
+
+func _restart_game() -> void:
+    get_tree().reload_current_scene()
