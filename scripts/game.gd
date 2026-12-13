@@ -17,6 +17,8 @@ func _ready() -> void:
     if not InputMap.has_action("run"):
         InputMap.add_action("run")
     _build_house()
+    _build_expanded_wings()
+    _add_room_details()
     _setup_lighting()
     _create_player()
     _create_ui()
@@ -27,8 +29,10 @@ func _ready() -> void:
 
 func _build_house() -> void:
     _add_box(Vector3(0, -0.25, 0), Vector3(22, 0.5, 22), Color(0.16, 0.15, 0.15))
-    _add_box(Vector3(-11, 1.5, 0), Vector3(0.4, 3, 22), Color(0.20, 0.18, 0.18))
-    _add_box(Vector3(11, 1.5, 0), Vector3(0.4, 3, 22), Color(0.20, 0.18, 0.18))
+    # Ana salon ile yan odalar arasinda gecis bosluklari birak.
+    for z in [-7.5, 7.5]:
+        _add_box(Vector3(-11, 1.5, z), Vector3(0.4, 3, 7), Color(0.20, 0.18, 0.18))
+        _add_box(Vector3(11, 1.5, z), Vector3(0.4, 3, 7), Color(0.20, 0.18, 0.18))
     _add_box(Vector3(0, 1.5, 11), Vector3(22, 3, 0.4), Color(0.20, 0.18, 0.18))
     _add_box(Vector3(-6.5, 1.5, -11), Vector3(9, 3, 0.4), Color(0.20, 0.18, 0.18))
     _add_box(Vector3(6.5, 1.5, -11), Vector3(9, 3, 0.4), Color(0.20, 0.18, 0.18))
@@ -39,6 +43,42 @@ func _build_house() -> void:
     _add_box(Vector3(6.3, 0.8, -3.5), Vector3(1.3, 1.6, 2.2), Color(0.19, 0.12, 0.08))
     _add_box(Vector3(-2.5, 0.65, -5.5), Vector3(2.5, 1.3, 1.0), Color(0.22, 0.16, 0.12))
     _add_box(Vector3(3.5, 0.6, 4.0), Vector3(2.0, 1.2, 1.4), Color(0.18, 0.13, 0.10))
+
+func _build_expanded_wings() -> void:
+    # Ana evin iki yanina kesfedilebilir yeni bolumler ekle.
+    for x in [-20.0, 20.0]:
+        _add_box(Vector3(x, -0.28, 0), Vector3(18, 0.5, 22), Color(0.105, 0.095, 0.105))
+        _add_box(Vector3(x, 1.5, -11), Vector3(18, 3, 0.4), Color(0.17, 0.15, 0.16))
+        _add_box(Vector3(x, 1.5, 11), Vector3(18, 3, 0.4), Color(0.17, 0.15, 0.16))
+    _add_box(Vector3(-29, 1.5, 0), Vector3(0.4, 3, 22), Color(0.17, 0.15, 0.16))
+    _add_box(Vector3(29, 1.5, 0), Vector3(0.4, 3, 22), Color(0.17, 0.15, 0.16))
+    # Yan odalarin arka tarafinda dar servis koridorlari.
+    _add_box(Vector3(-20, 1.5, -1.0), Vector3(0.35, 3, 7), Color(0.16, 0.14, 0.15))
+    _add_box(Vector3(20, 1.5, 1.0), Vector3(0.35, 3, 7), Color(0.16, 0.14, 0.15))
+    # Koridor gecitleri acik birakilir; oyuncu odalar arasinda dolasabilir.
+
+func _add_room_details() -> void:
+    var wood := Color(0.16, 0.085, 0.055)
+    var dark_wood := Color(0.095, 0.055, 0.04)
+    var metal := Color(0.12, 0.14, 0.16)
+    # Sol kanat: terk edilmis yatak odasi ve dolap.
+    _add_box(Vector3(-24, 0.42, -6), Vector3(5.0, 0.65, 2.8), wood)
+    _add_box(Vector3(-24, 0.82, -6), Vector3(4.7, 0.18, 2.5), Color(0.28, 0.24, 0.25))
+    _add_box(Vector3(-27, 1.25, 5), Vector3(1.5, 2.5, 2.0), dark_wood)
+    _add_box(Vector3(-16, 1.1, 6), Vector3(2.4, 2.2, 1.2), wood)
+    # Sag kanat: depo, raflar ve calisma masasi.
+    _add_box(Vector3(24, 0.65, -6), Vector3(4.0, 1.3, 1.4), dark_wood)
+    _add_box(Vector3(27, 1.4, 4), Vector3(1.0, 2.8, 5.0), metal)
+    _add_box(Vector3(27, 0.6, 4), Vector3(1.25, 0.15, 5.2), Color(0.22, 0.19, 0.18))
+    _add_box(Vector3(16, 0.8, -5), Vector3(2.5, 1.6, 1.2), wood)
+    # Ana salonda kirik kolonlar ve dagilmis esyalar.
+    for p in [Vector3(-4, 1.2, 1), Vector3(4, 1.2, 1), Vector3(-4, 1.2, -7), Vector3(4, 1.2, -7)]:
+        _add_box(p, Vector3(0.45, 2.4, 0.45), Color(0.19, 0.17, 0.18))
+    _add_box(Vector3(1.8, 0.22, 3.0), Vector3(3.2, 0.35, 0.8), dark_wood)
+    _add_box(Vector3(-1.2, 0.18, -1.8), Vector3(1.6, 0.3, 2.4), Color(0.12, 0.10, 0.12))
+    # Tavandan sarkan kirişler mekana derinlik verir.
+    for x in [-8, -4, 0, 4, 8]:
+        _add_box(Vector3(x, 2.85, 0), Vector3(0.18, 0.22, 21), dark_wood)
 
 func _setup_lighting() -> void:
     var environment_node := WorldEnvironment.new()
@@ -117,8 +157,8 @@ func _create_gemmi() -> void:
     gemmi.spoke.connect(func(line: String) -> void: speech.text = "GEMMI: " + line)
 
 func _create_pickups() -> void:
-    _create_key(Vector3(-7, 0.9, -5))
-    _create_key(Vector3(7, 0.9, 2))
+    _create_key(Vector3(-24, 0.9, 6))
+    _create_key(Vector3(24, 0.9, -6))
     _create_key(Vector3(0, 0.9, 6))
 
 func _create_key(pos: Vector3) -> void:
